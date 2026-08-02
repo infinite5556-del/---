@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>漢字時空漫遊：星際造字大冒險</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        
+        /* Cosmic Glow Effects */
+        .neon-border-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5), inset 0 0 15px rgba(6, 182, 212, 0.3);
+            border: 1px solid rgba(6, 182, 212, 0.8);
+        }
+        .neon-border-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.5), inset 0 0 15px rgba(168, 85, 247, 0.3);
+            border: 1px solid rgba(168, 85, 247, 0.8);
+        }
+        .neon-border-gold {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.5), inset 0 0 15px rgba(245, 158, 11, 0.3);
+            border: 1px solid rgba(245, 158, 11, 0.8);
+        }
+        .neon-text-glow {
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.8), 0 0 20px rgba(168, 85, 247, 0.6);
+        }
+
+        /* Glassmorphism UI Panels */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .pulse-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .pulse-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            filter: brightness(1.2);
+        }
+        .pulse-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        /* Starfield Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Emergency Warning Alarm Red Flash */
+        @keyframes alarmFlash {
+            0% { opacity: 0; }
+            20% { opacity: 0.85; box-shadow: inset 0 0 120px rgba(225, 29, 72, 0.9); }
+            40% { opacity: 0.15; }
+            60% { opacity: 0.85; box-shadow: inset 0 0 120px rgba(225, 29, 72, 0.9); }
+            80% { opacity: 0.25; }
+            100% { opacity: 0; }
+        }
+        .alarm-flash-anim {
+            animation: alarmFlash 0.9s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden relative">
+
+    <!-- Full-screen Alarm Light Overlay -->
+    <div id="global-warning-flash" class="fixed inset-0 bg-rose-600/40 z-50 pointer-events-none opacity-0"></div>
+
+    <!-- Background Canvas for Starfield -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Top HUD / Navigation Bar -->
+    <header class="relative z-10 glass-panel px-4 py-3 flex justify-between items-center border-b border-cyan-500/30">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-cyan-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/50">
+                <i class="fa-solid font-orbitron fa-rocket text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-bold bg-gradient-to-r from-cyan-400 via-purple-300 to-amber-300 bg-clip-text text-transparent">
+                    漢字時空漫遊 <span class="text-xs text-cyan-300 font-mono tracking-widest block md:inline">CHRONO-GLYPH ODYSSEY</span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- HUD Indicators -->
+        <div class="flex items-center space-x-4 md:space-x-8">
+            <div class="text-center">
+                <span class="text-xs text-gray-400 block uppercase font-mono">關卡進度</span>
+                <span id="hud-level" class="text-sm md:text-base font-bold text-cyan-400 font-orbitron">1 / 4</span>
+            </div>
+            <div class="text-center">
+                <span class="text-xs text-gray-400 block uppercase font-mono">宇宙能量 (得分)</span>
+                <span id="hud-score" class="text-sm md:text-base font-bold text-amber-400 font-orbitron">0000</span>
+            </div>
+            <button id="btn-sound" class="p-2 rounded-lg glass-panel hover:bg-slate-800 text-cyan-400 transition" title="開關音效">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <main id="app-container" class="relative z-10 flex-1 flex flex-col justify-center items-center p-3 md:p-6 overflow-y-auto">
+        
+        <!-- INTRO SCREEN -->
+        <div id="screen-intro" class="max-w-2xl w-full glass-panel rounded-2xl p-6 md:p-8 text-center neon-border-cyan space-y-6 my-auto">
+            <div class="inline-block p-4 rounded-full bg-cyan-950/60 border border-cyan-400/50 mb-2">
+                <i class="fa-solid fa-shuttle-space text-5xl md:text-6xl text-cyan-400 animate-pulse"></i>
+            </div>
+            <h2 class="text-2xl md:text-4xl font-black text-white neon-text-glow">
+                艦長！歡迎登艦「甲骨一號」
+            </h2>
+            <p class="text-gray-300 text-sm md:text-base leading-relaxed">
+                宇宙深處的<span class="text-cyan-300 font-bold">「文字文明星雲」</span>遭到了時空風暴侵襲，漢字的演變歷史與造字法則被完全紊亂！
+                請協助我們通過四大時空躍遷門，擊退外星侵略敵機，恢復文字秩序，重建漢語宇宙典籍！
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs md:text-sm text-gray-300 py-2">
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-700">
+                    <div class="text-cyan-400 font-bold mb-1">第一關</div>
+                    <div>演變順序大挑戰</div>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-700">
+                    <div class="text-purple-400 font-bold mb-1">第二關</div>
+                    <div>文字特徵辨識</div>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-700">
+                    <div class="text-amber-400 font-bold mb-1">第三關</div>
+                    <div>六書造字矩陣</div>
+                </div>
+                <div class="p-3 bg-slate-900/80 rounded-xl border border-slate-700">
+                    <div class="text-rose-400 font-bold mb-1">第四關</div>
+                    <div>飛船射擊戰</div>
+                </div>
+            </div>
+
+            <button id="btn-start" class="w-full py-4 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 font-bold text-lg text-white shadow-lg shadow-cyan-500/40 pulse-btn flex items-center justify-center space-x-2">
+                <span>啟動時空躍遷引擎</span>
+                <i class="fa-solid fa-circle-play"></i>
+            </button>
+        </div>
+
+        <!-- LEVEL 1: Font Evolution Order -->
+        <div id="screen-level1" class="hidden max-w-3xl w-full glass-panel rounded-2xl p-5 md:p-8 neon-border-cyan space-y-6 my-auto">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="px-3 py-1 bg-cyan-500/20 text-cyan-400 rounded-full font-mono text-xs font-bold border border-cyan-500/40">LEVEL 1</span>
+                    <h2 class="text-lg md:text-xl font-bold text-white">第一關：演變順序大挑戰</h2>
+                </div>
+                <span class="text-xs text-gray-400">請依歷史演進由古至今點擊或排列</span>
+            </div>
+
+            <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-700">
+                <p class="text-sm md:text-base text-gray-200">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1"></i>
+                    <strong>時空軌道警報：</strong> 下列漢字字體的演進順序已被擾亂，請將它們按歷史時間先後順序點擊填入下方軌道槽中！
+                </p>
+            </div>
+
+            <!-- Target Slots -->
+            <div class="space-y-2">
+                <div class="text-xs text-cyan-300 font-mono">時間軸軌道 (由古至今 ➔)</div>
+                <div id="l1-slots-container" class="grid grid-cols-5 gap-2 md:gap-3 min-h-[70px]">
+                    <!-- Slots rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- Options Pool -->
+            <div class="space-y-2 pt-2">
+                <div class="text-xs text-gray-400">可選擇的字體區塊 (點擊選擇)：</div>
+                <div id="l1-options-container" class="flex flex-wrap justify-center gap-3">
+                    <!-- Option buttons rendered dynamically -->
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-4 border-t border-slate-700/60">
+                <button id="l1-btn-reset" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-gray-300 text-sm rounded-lg border border-slate-600 transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>重置選項
+                </button>
+                <div id="l1-feedback" class="hidden text-xs font-bold px-3 py-1.5 rounded-lg border"></div>
+                <button id="l1-btn-submit" class="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 font-bold text-white text-sm rounded-lg shadow-lg shadow-cyan-500/30 pulse-btn">
+                    驗證時空軌道 <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 2: Feature Identification -->
+        <div id="screen-level2" class="hidden max-w-3xl w-full glass-panel rounded-2xl p-5 md:p-8 neon-border-purple space-y-6 my-auto">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="px-3 py-1 bg-purple-500/20 text-purple-400 rounded-full font-mono text-xs font-bold border border-purple-500/40">LEVEL 2</span>
+                    <h2 class="text-lg md:text-xl font-bold text-white">第二關：文字特徵辨識掃描</h2>
+                </div>
+                <span id="l2-progress" class="text-xs font-mono text-purple-300">題目 1 / 11</span>
+            </div>
+
+            <!-- Quiz Display -->
+            <div class="bg-slate-900/90 p-5 rounded-2xl border border-purple-500/30 relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-3 opacity-20 text-purple-500">
+                    <i class="fa-solid fa-microscope text-7xl"></i>
+                </div>
+                <div class="relative z-10 space-y-3">
+                    <div class="inline-block px-2.5 py-1 bg-purple-900/60 text-purple-300 rounded text-xs font-mono">
+                        <i class="fa-solid fa-satellite-dish mr-1"></i> 全息特徵數據卡
+                    </div>
+                    <h3 id="l2-question-title" class="text-base md:text-lg font-bold text-amber-300"></h3>
+                    <p id="l2-question-desc" class="text-sm md:text-base text-gray-200 leading-relaxed bg-slate-950/50 p-4 rounded-xl border border-slate-800"></p>
+                </div>
+            </div>
+
+            <!-- Quiz Options -->
+            <div id="l2-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            <div id="l2-feedback" class="hidden p-3 rounded-lg text-sm text-center font-bold"></div>
+        </div>
+
+        <!-- LEVEL 3: Six Writings Matrix -->
+        <div id="screen-level3" class="hidden max-w-4xl w-full glass-panel rounded-2xl p-5 md:p-8 neon-border-gold space-y-6 my-auto">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3">
+                <div class="flex items-center space-x-2">
+                    <span class="px-3 py-1 bg-amber-500/20 text-amber-400 rounded-full font-mono text-xs font-bold border border-amber-500/40">LEVEL 3</span>
+                    <h2 class="text-lg md:text-xl font-bold text-white">第三關：六書造字能量矩陣</h2>
+                </div>
+                <span id="l3-score-tracker" class="text-xs font-mono text-amber-300">已歸類：0 / 12</span>
+            </div>
+
+            <p class="text-xs md:text-sm text-gray-300">
+                請選擇下方的「漢字能量石」，並將其歸類到正確的<strong class="text-amber-400">「造字原理核心矩陣」</strong>中！
+            </p>
+
+            <!-- 4 Categories Target Matrix -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div class="l3-category-box bg-slate-900/90 p-3 rounded-xl border border-cyan-500/40 text-center min-h-[120px] flex flex-col cursor-pointer hover:border-cyan-400 transition" data-category="象形">
+                    <div class="font-bold text-cyan-400 text-sm border-b border-slate-800 pb-1 mb-2">
+                        象形 <span class="text-[10px] text-gray-400 block font-normal">描摹實物形貌</span>
+                    </div>
+                    <div class="l3-dropped-items flex-1 flex flex-wrap gap-1 justify-center items-start"></div>
+                </div>
+
+                <div class="l3-category-box bg-slate-900/90 p-3 rounded-xl border border-purple-500/40 text-center min-h-[120px] flex flex-col cursor-pointer hover:border-purple-400 transition" data-category="指事">
+                    <div class="font-bold text-purple-400 text-sm border-b border-slate-800 pb-1 mb-2">
+                        指事 <span class="text-[10px] text-gray-400 block font-normal">抽象符號/標示點</span>
+                    </div>
+                    <div class="l3-dropped-items flex-1 flex flex-wrap gap-1 justify-center items-start"></div>
+                </div>
+
+                <div class="l3-category-box bg-slate-900/90 p-3 rounded-xl border border-amber-500/40 text-center min-h-[120px] flex flex-col cursor-pointer hover:border-amber-400 transition" data-category="會意">
+                    <div class="font-bold text-amber-400 text-sm border-b border-slate-800 pb-1 mb-2">
+                        會意 <span class="text-[10px] text-gray-400 block font-normal">組合文意顯新義</span>
+                    </div>
+                    <div class="l3-dropped-items flex-1 flex flex-wrap gap-1 justify-center items-start"></div>
+                </div>
+
+                <div class="l3-category-box bg-slate-900/90 p-3 rounded-xl border border-rose-500/40 text-center min-h-[120px] flex flex-col cursor-pointer hover:border-rose-400 transition" data-category="形聲">
+                    <div class="font-bold text-rose-400 text-sm border-b border-slate-800 pb-1 mb-2">
+                        形聲 <span class="text-[10px] text-gray-400 block font-normal">形符表意+聲符表音</span>
+                    </div>
+                    <div class="l3-dropped-items flex-1 flex flex-wrap gap-1 justify-center items-start"></div>
+                </div>
+            </div>
+
+            <!-- Pool -->
+            <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
+                <div class="text-xs text-gray-400 mb-2 font-mono">待歸類文字石 (點擊字詞後，再點選上方目標矩陣)：</div>
+                <div id="l3-words-pool" class="flex flex-wrap gap-2 justify-center"></div>
+            </div>
+
+            <div class="flex justify-between items-center pt-2">
+                <button id="l3-btn-reset" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-gray-300 text-sm rounded-lg border border-slate-600 transition">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>清空重新歸類
+                </button>
+                <div id="l3-hint" class="text-xs text-amber-300 font-bold"></div>
+                <button id="l3-btn-submit" class="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 font-bold text-white text-sm rounded-lg shadow-lg shadow-amber-500/30 pulse-btn">
+                    啟動六書能量陣 <i class="fa-solid fa-bolt ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- LEVEL 4: Cosmic Flight Shooter Container -->
+        <div id="screen-level4" class="hidden w-full max-w-4xl h-[78vh] glass-panel rounded-2xl p-3 md:p-4 border border-rose-500/50 flex flex-col justify-between my-auto relative overflow-hidden">
+            
+            <!-- HUD Banner -->
+            <div class="flex justify-between items-center bg-slate-900/90 px-4 py-2 rounded-xl border border-slate-700 z-10">
+                <div class="flex items-center space-x-2">
+                    <span class="px-2.5 py-0.5 bg-rose-500/20 text-rose-400 rounded-full font-mono text-xs font-bold border border-rose-500/40">LEVEL 4</span>
+                    <span id="l4-hud-title" class="text-xs md:text-sm font-bold text-white">飛船射擊戰：星雲迎擊外星戰艦</span>
+                </div>
+                <div class="flex items-center space-x-4 text-xs md:text-sm">
+                    <div><span class="text-gray-400">飛船防護罩:</span> <span id="l4-hp" class="text-emerald-400 font-bold font-mono">100%</span></div>
+                    <div><span class="text-gray-400">擊落目標:</span> <span id="l4-targets" class="text-amber-400 font-bold font-mono">0 / 8</span></div>
+                </div>
+            </div>
+
+            <!-- Mission Banner -->
+            <div id="l4-mission-banner" class="z-10 bg-gradient-to-r from-rose-900/90 via-purple-900/90 to-blue-900/90 text-white p-2.5 rounded-xl border border-rose-400/50 text-center shadow-lg my-1">
+                <span class="text-xs text-rose-300 font-mono uppercase block">當前作戰指令</span>
+                <span id="l4-mission-text" class="text-sm md:text-base font-black text-amber-300">載入中...</span>
+            </div>
+
+            <!-- Canvas Container -->
+            <div id="shooter-container" class="relative flex-1 w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+                <canvas id="shooter-canvas" class="w-full h-full"></canvas>
+                
+                <!-- Damage Overlay -->
+                <div id="damage-flash" class="absolute inset-0 bg-rose-600/30 opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+                <!-- Level 4 Retry Overlay Modal -->
+                <div id="l4-retry-modal" class="hidden absolute inset-0 z-20 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center space-y-4">
+                    <div class="w-16 h-16 rounded-full bg-rose-500/20 border border-rose-500 flex items-center justify-center text-rose-400 text-3xl animate-pulse">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">飛船防護罩過載毀損！</h3>
+                    <p class="text-xs md:text-sm text-gray-300 max-w-sm">
+                        請閃避外星敵機雷射炮，並精準擊毀對應任務的文字星體！
+                    </p>
+                    <button id="l4-btn-restart" class="px-6 py-2.5 bg-gradient-to-r from-rose-500 to-amber-500 text-white font-bold rounded-xl shadow-lg hover:brightness-110 transition pulse-btn">
+                        重新啟動戰鬥 <i class="fa-solid fa-rotate-right ml-1"></i>
+                    </button>
+                </div>
+
+                <div class="absolute bottom-2 left-2 text-[10px] text-gray-400 bg-slate-900/80 px-2 py-1 rounded border border-slate-800 pointer-events-none">
+                    操作說明：移動「甲骨星號」發射雙軌雷射，擊中綠色道具可恢復 10% 防護罩！
+                </div>
+            </div>
+        </div>
+
+        <!-- VICTORY MODAL -->
+        <div id="modal-victory" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <div class="max-w-lg w-full glass-panel rounded-2xl p-6 md:p-8 text-center neon-border-gold space-y-6">
+                <div class="inline-block p-4 rounded-full bg-amber-500/20 text-amber-400 border border-amber-400/50">
+                    <i class="fa-solid fa-trophy text-5xl animate-bounce"></i>
+                </div>
+                <h2 class="text-2xl md:text-3xl font-black text-white">宇宙大獲全勝！</h2>
+                <p class="text-gray-300 text-sm md:text-base leading-relaxed">
+                    太棒了，艦長！你成功解開了演變順序、識別了古字特徵、掌握了造字六書，擊退外星敵機並完美維護了文字的繁衍秩序！
+                </p>
+
+                <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-400">總得分：</span>
+                        <span id="end-score" class="font-mono font-bold text-amber-400 text-lg">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-400">獲得稱號：</span>
+                        <span class="font-bold text-cyan-300">漢語星系時空導師 🚀</span>
+                    </div>
+                </div>
+
+                <button id="btn-restart" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 font-bold text-white shadow-lg pulse-btn">
+                    再次展開星際之旅
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Web Audio API Sound Synthesizer
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playBeep(freq = 440, type = 'sine', duration = 0.1) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+            playCorrect() {
+                if (this.muted || !this.ctx) return;
+                this.playBeep(523.25, 'triangle', 0.1);
+                setTimeout(() => this.playBeep(659.25, 'triangle', 0.15), 100);
+                setTimeout(() => this.playBeep(783.99, 'triangle', 0.2), 200);
+            }
+            playWrong() {
+                if (this.muted || !this.ctx) return;
+                this.playBeep(220, 'sawtooth', 0.2);
+                setTimeout(() => this.playBeep(180, 'sawtooth', 0.3), 150);
+            }
+            playLaser() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(900, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.07);
+                    gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.07);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.07);
+                } catch(e) {}
+            }
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(500, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1000, this.ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.15);
+                } catch(e) {}
+            }
+            playAlienShoot() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.09);
+                    gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.09);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.09);
+                } catch(e) {}
+            }
+            playExplosion() {
+                if (this.muted || !this.ctx) return;
+                this.playBeep(120, 'square', 0.25);
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        function triggerWrongFlash() {
+            const flashEl = document.getElementById('global-warning-flash');
+            if (flashEl) {
+                flashEl.classList.remove('alarm-flash-anim');
+                void flashEl.offsetWidth; // Force CSS reflow
+                flashEl.classList.add('alarm-flash-anim');
+            }
+        }
+
+        const gameState = {
+            level: 1,
+            score: 0,
+            soundOn: true,
+            
+            // Level 1 Data
+            l1CorrectOrder: ['B', 'E', 'D', 'A', 'C'], // 甲骨文->金文->小篆->隸書->楷書
+            l1Selected: [],
+
+            // Level 2 Questions Data
+            l2Questions: [
+                {
+                    title: "筆畫具有「蠶頭燕尾、一波三折」的獨特美感",
+                    desc: "這種字體的起筆凝重如「蠶頭」，收筆頓挫上揚如「燕尾」，整體呈現「一波三折」的橫畫美感，並講究「雁不雙飛」。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 隸書", correct: true },
+                        { label: "B. 楷書", correct: false },
+                        { label: "C. 小篆", correct: false },
+                        { label: "D. 金文", correct: false }
+                    ],
+                    hint: "關鍵特徵：蠶頭燕尾、一波三折、雁不雙飛！"
+                },
+                {
+                    title: "契刻於龜甲與獸骨之上，為目前已知最早的成熟漢字",
+                    desc: "商代晚期王室用於占卜記事，直接契刻於龜甲與牛肩膀骨等獸骨上的文字。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 甲骨文", correct: true },
+                        { label: "B. 金文", correct: false },
+                        { label: "C. 大篆", correct: false },
+                        { label: "D. 隸書", correct: false }
+                    ],
+                    hint: "關鍵特徵：刻於龜甲與獸骨、商代占卜文字！"
+                },
+                {
+                    title: "秦始皇統一六國後，頒行全國的官方標準字體",
+                    desc: "秦滅六國、實施「書同文」政策後，由丞相李斯等人整理簡化，規範為全國統一使用的官方字體。請問這是？",
+                    options: [
+                        { label: "A. 甲骨文", correct: false },
+                        { label: "B. 小篆", correct: true },
+                        { label: "C. 隸書", correct: false },
+                        { label: "D. 楷書", correct: false }
+                    ],
+                    hint: "關鍵特徵：六國統一字體、秦始皇「書同文」、李斯整理！"
+                },
+                {
+                    title: "筆畫有稜有角，劉鶚《鐵雲藏龜》為第一本研究專書",
+                    desc: "這種字體多刻於龜甲與獸骨之上，筆畫細瘦方折且有稜有角，劉鶚所著《鐵雲藏龜》為歷史上第一本研究此文字的專書。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 甲骨文", correct: true },
+                        { label: "B. 金文", correct: false },
+                        { label: "C. 小篆", correct: false },
+                        { label: "D. 隸書", correct: false }
+                    ],
+                    hint: "關鍵特徵：筆畫有稜有角、劉鶚《鐵雲藏龜》！"
+                },
+                {
+                    title: "筆畫圓轉曲折，結構繁複，又稱「籀文」",
+                    desc: "春秋戰國時期秦國使用的字體，字形比後來的字體更為繁複，線條圓轉曲折，歷史上又稱為「籀文」。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 甲骨文", correct: false },
+                        { label: "B. 大篆", correct: true },
+                        { label: "C. 小篆", correct: false },
+                        { label: "D. 隸書", correct: false }
+                    ],
+                    hint: "關鍵特徵：筆畫圓轉曲折、又稱「籀文」！"
+                },
+                {
+                    title: "筆畫粗細一致，仍有圖畫之美，今多為印章常用字體",
+                    desc: "由秦代李斯整理規範，字形呈長方形且對稱，線條圓轉且粗細一致，雖已線條化但仍帶有圖畫之美，現今常用於刻製印章。請問這是？",
+                    options: [
+                        { label: "A. 金文", correct: false },
+                        { label: "B. 隸書", correct: false },
+                        { label: "C. 小篆", correct: true },
+                        { label: "D. 楷書", correct: false }
+                    ],
+                    hint: "關鍵特徵：筆畫粗細一致、現今印章常用字體！"
+                },
+                {
+                    title: "擺脫圖畫性，為古今漢字演變的關鍵轉折點",
+                    desc: "漢代盛行，將小篆圓轉的線條改為方折，講究「蠶頭雁尾」，完全擺脫了古文字的圖畫性，是漢字演變歷史上極重要的轉折點（古今文字分水嶺）。請問這是？",
+                    options: [
+                        { label: "A. 隸書", correct: true },
+                        { label: "B. 金文", correct: false },
+                        { label: "C. 草書", correct: false },
+                        { label: "D. 楷書", correct: false }
+                    ],
+                    hint: "關鍵特徵：擺脫圖畫性、漢字演變轉折點！"
+                },
+                {
+                    title: "以唐代張旭較為知名，此書法「如人奔」",
+                    desc: "結構省簡，筆畫連綿勾連，書寫極為迅捷狂放。以唐代草聖張旭較為知名，古人形容此書法風格為「如人奔」。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 行書", correct: false },
+                        { label: "B. 草書", correct: true },
+                        { label: "C. 楷書", correct: false },
+                        { label: "D. 隸書", correct: false }
+                    ],
+                    hint: "關鍵特徵：張旭、筆畫連綿「如人奔」！"
+                },
+                {
+                    title: "現今台灣教育部公布的標準字體，此書法「如人立」",
+                    desc: "由隸書演變而來，形體方正，筆畫平直規矩，可作為學習書法的楷模。為現今台灣教育部公布的標準字體，古人形容此書法「如人立」。請問這是？",
+                    options: [
+                        { label: "A. 隸書", correct: false },
+                        { label: "B. 行書", correct: false },
+                        { label: "C. 楷書", correct: true },
+                        { label: "D. 小篆", correct: false }
+                    ],
+                    hint: "關鍵特徵：教育部標準字體、規矩方正「如人立」！"
+                },
+                {
+                    title: "王羲之〈蘭亭集序〉為天下第一代表，此書法「如人行」",
+                    desc: "介於楷書的規矩與草書的放縱之間，兼具實用與藝術美感，筆勢流暢。以書聖王羲之〈蘭亭集序〉為天下第一行書代表，古人形容此書法「如人行」。請問這是？",
+                    options: [
+                        { label: "A. 草書", correct: false },
+                        { label: "B. 楷書", correct: false },
+                        { label: "C. 行書", correct: true },
+                        { label: "D. 隸書", correct: false }
+                    ],
+                    hint: "關鍵特徵：王羲之〈蘭亭集序〉、流暢「如人行」！"
+                },
+                {
+                    title: "鑄刻於青銅器（鐘鼎）上的文字",
+                    desc: "西周時期盛行，將文字鑄刻在青銅禮器或樂器上，故又稱為「鐘鼎文」，字形較為肥厚豐滿。請問這是什麼字體？",
+                    options: [
+                        { label: "A. 金文", correct: true },
+                        { label: "B. 隸書", correct: false },
+                        { label: "C. 甲骨文", correct: false },
+                        { label: "D. 楷書", correct: false }
+                    ],
+                    hint: "關鍵特徵：金屬青銅器、鐘鼎文！"
+                }
+            ],
+            l2CurrentIdx: 0,
+            l2Lock: false,
+
+            // Level 3 Data
+            l3Words: [
+                { id: 1, text: "日", cat: "象形", desc: "順著太陽輪廓繪製" },
+                { id: 2, text: "月", cat: "象形", desc: "描繪新月彎彎之形" },
+                { id: 3, text: "山", cat: "象形", desc: "描繪群山起伏之形" },
+                { id: 4, text: "刃", cat: "指事", desc: "刀口加上一點標示刀鋒" },
+                { id: 5, text: "上", cat: "指事", desc: "橫線上加一標示方位" },
+                { id: 6, text: "本", cat: "指事", desc: "木字下標示樹根位置" },
+                { id: 7, text: "休", cat: "會意", desc: "人靠在樹木旁休息" },
+                { id: 8, text: "明", cat: "會意", desc: "日與月合照發出光明" },
+                { id: 9, text: "看", cat: "會意", desc: "手放在眼睛上方遮陽" },
+                { id: 10, text: "櫻", cat: "形聲", desc: "「木」表意，「嬰」表音" },
+                { id: 11, text: "江", cat: "形聲", desc: "「氵」表水意，「工」表音" },
+                { id: 12, text: "晴", cat: "形聲", desc: "「日」表意，「青」表音" }
+            ],
+            l3Assignments: {},
+            l3SelectedWordId: null,
+
+            // Level 4 Data (Chinese Glyph Asteroids + Alien Attack Ships)
+            l4TargetCount: 0,
+            l4TargetGoal: 8,
+            l4Missions: [
+                { prompt: "💥 任務：擊毀所有『形聲字』星際結晶！（小心外星敵機攻擊）", validWords: ["櫻", "江", "河", "簡", "晴"], wrongWords: ["日", "月", "刃", "休", "本"] },
+                { prompt: "⚡ 任務：射擊所有『象形字』文字隕石！（擊落紫色外星人可得額外得分）", validWords: ["日", "月", "山", "水", "木"], wrongWords: ["刃", "上", "休", "江", "晴"] },
+                { prompt: "🚀 任務：擊毀具備『指事字』特徵的古字能量柱！", validWords: ["刃", "本", "上", "下", "寸"], wrongWords: ["日", "山", "看", "櫻", "河"] }
+            ],
+            l4CurrentMissionIdx: 0
+        };
+
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let stars = [];
+
+        function resizeBgCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            stars = [];
+            for (let i = 0; i < 120; i++) {
+                stars.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    size: Math.random() * 2 + 0.5,
+                    speed: Math.random() * 0.5 + 0.2,
+                    alpha: Math.random()
+                });
+            }
+        }
+        window.addEventListener('resize', resizeBgCanvas);
+        resizeBgCanvas();
+
+        function renderBgStars() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            bgCtx.fillStyle = '#ffffff';
+            stars.forEach(star => {
+                star.y += star.speed;
+                if (star.y > bgCanvas.height) star.y = 0;
+                bgCtx.globalAlpha = star.alpha;
+                bgCtx.beginPath();
+                bgCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                bgCtx.fill();
+            });
+            requestAnimationFrame(renderBgStars);
+        }
+        renderBgStars();
+
+        function updateHUD() {
+            document.getElementById('hud-level').innerText = `${gameState.level} / 4`;
+            document.getElementById('hud-score').innerText = String(gameState.score).padStart(4, '0');
+        }
+
+        function addScore(pts) {
+            gameState.score += pts;
+            updateHUD();
+        }
+
+        function switchScreen(screenId) {
+            ['screen-intro', 'screen-level1', 'screen-level2', 'screen-level3', 'screen-level4'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
+            updateHUD();
+        }
+
+        const L1_OPTIONS = [
+            { code: 'A', name: '隸書' },
+            { code: 'B', name: '甲骨文' },
+            { code: 'C', name: '楷書' },
+            { code: 'D', name: '小篆' },
+            { code: 'E', name: '金文' }
+        ];
+
+        function initLevel1() {
+            gameState.level = 1;
+            gameState.l1Selected = [];
+            document.getElementById('l1-feedback').className = "hidden";
+            renderLevel1();
+        }
+
+        function renderLevel1() {
+            const slotsContainer = document.getElementById('l1-slots-container');
+            const optionsContainer = document.getElementById('l1-options-container');
+
+            slotsContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const selectedCode = gameState.l1Selected[i];
+                const optObj = L1_OPTIONS.find(o => o.code === selectedCode);
+
+                const slot = document.createElement('div');
+                slot.className = `border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-2 transition min-h-[70px] ${
+                    optObj ? 'border-cyan-400 bg-cyan-950/40 text-cyan-300 font-bold' : 'border-slate-700 bg-slate-900/50 text-gray-600'
+                }`;
+                slot.innerHTML = optObj 
+                    ? `<span class="text-xs text-cyan-400 font-mono">${i+1}</span><span class="text-sm md:text-base">${optObj.name}</span>`
+                    : `<span class="text-xs text-gray-500 font-mono">軌道 ${i+1}</span>`;
+                
+                if (optObj) {
+                    slot.style.cursor = 'pointer';
+                    slot.onclick = () => {
+                        gameState.l1Selected.splice(i, 1);
+                        sfx.playBeep(300, 'sine', 0.05);
+                        renderLevel1();
+                    };
+                }
+                slotsContainer.appendChild(slot);
+            }
+
+            optionsContainer.innerHTML = '';
+            L1_OPTIONS.forEach(opt => {
+                const isUsed = gameState.l1Selected.includes(opt.code);
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-2.5 rounded-xl font-bold text-sm transition ${
+                    isUsed 
+                        ? 'bg-slate-800 text-slate-600 cursor-not-allowed border border-slate-700' 
+                        : 'bg-slate-900 hover:bg-cyan-900/60 text-white border border-cyan-500/40 hover:border-cyan-400 pulse-btn'
+                }`;
+                btn.innerHTML = `${opt.code}. ${opt.name}`;
+                btn.disabled = isUsed;
+                btn.onclick = () => {
+                    if (gameState.l1Selected.length < 5) {
+                        gameState.l1Selected.push(opt.code);
+                        sfx.playBeep(480, 'sine', 0.08);
+                        renderLevel1();
+                    }
+                };
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        document.getElementById('l1-btn-reset').onclick = () => {
+            gameState.l1Selected = [];
+            const feedbackEl = document.getElementById('l1-feedback');
+            feedbackEl.className = "hidden";
+            sfx.playBeep(250, 'sine', 0.08);
+            renderLevel1();
+        };
+
+        document.getElementById('l1-btn-submit').onclick = () => {
+            const feedbackEl = document.getElementById('l1-feedback');
+
+            if (gameState.l1Selected.length < 5) {
+                feedbackEl.className = "text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-950/80 text-amber-300 border border-amber-500/40 block";
+                feedbackEl.innerText = "⚠️ 請填滿所有 5 個時空軌道槽位再進行驗證！";
+                sfx.playWrong();
+                return;
+            }
+
+            const isCorrect = JSON.stringify(gameState.l1Selected) === JSON.stringify(gameState.l1CorrectOrder);
+            if (isCorrect) {
+                sfx.playCorrect();
+                addScore(250);
+                feedbackEl.className = "text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 block";
+                feedbackEl.innerText = "✨ 正確！時空軌道成功對齊！演進：甲骨文 ➔ 金文 ➔ 小篆 ➔ 隸書 ➔ 楷書";
+                setTimeout(() => {
+                    initLevel2();
+                }, 1000);
+            } else {
+                sfx.playWrong();
+                triggerWrongFlash();
+                feedbackEl.className = "text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-950/80 text-rose-300 border border-rose-500/40 block";
+                feedbackEl.innerText = "❌ 軌道排布有誤！提示：龜甲(商) ➔ 青銅(周) ➔ 秦篆 ➔ 漢隸 ➔ 楷書";
+            }
+        };
+
+        function initLevel2() {
+            gameState.level = 2;
+            gameState.l2CurrentIdx = 0;
+            gameState.l2Lock = false;
+            switchScreen('screen-level2');
+            renderLevel2();
+        }
+
+        function renderLevel2() {
+            const q = gameState.l2Questions[gameState.l2CurrentIdx];
+            document.getElementById('l2-progress').innerText = `題目 ${gameState.l2CurrentIdx + 1} / ${gameState.l2Questions.length}`;
+            document.getElementById('l2-question-title').innerText = q.title;
+            document.getElementById('l2-question-desc').innerText = q.desc;
+
+            const grid = document.getElementById('l2-options-grid');
+            grid.innerHTML = '';
+            
+            const feedback = document.getElementById('l2-feedback');
+            feedback.className = "hidden";
+
+            q.options.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = "p-4 rounded-xl bg-slate-900 border border-purple-500/30 hover:border-purple-400 hover:bg-purple-950/40 text-left font-bold text-gray-200 transition pulse-btn flex justify-between items-center";
+                btn.innerHTML = `<span>${opt.label}</span> <i class="fa-solid fa-chevron-right text-xs text-purple-400"></i>`;
+                
+                btn.onclick = () => {
+                    if (gameState.l2Lock) return;
+                    
+                    if (opt.correct) {
+                        gameState.l2Lock = true;
+                        sfx.playCorrect();
+                        addScore(200);
+                        feedback.className = "p-3 rounded-lg text-sm text-center font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 block";
+                        feedback.innerText = "✨ 正確答案！全息特徵掃描完成！";
+                        
+                        setTimeout(() => {
+                            gameState.l2CurrentIdx++;
+                            gameState.l2Lock = false;
+                            if (gameState.l2CurrentIdx < gameState.l2Questions.length) {
+                                renderLevel2();
+                            } else {
+                                initLevel3();
+                            }
+                        }, 800);
+                    } else {
+                        sfx.playWrong();
+                        triggerWrongFlash();
+                        feedback.className = "p-3 rounded-lg text-sm text-center font-bold bg-rose-950/80 text-rose-300 border border-rose-500/40 block";
+                        feedback.innerText = `❌ 特徵不符合！${q.hint}`;
+                    }
+                };
+                grid.appendChild(btn);
+            });
+        }
+
+        function initLevel3() {
+            gameState.level = 3;
+            gameState.l3Assignments = {};
+            gameState.l3SelectedWordId = null;
+
+            // 隨機打亂待分類文字順序 (Fisher-Yates Shuffle)
+            for (let i = gameState.l3Words.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [gameState.l3Words[i], gameState.l3Words[j]] = [gameState.l3Words[j], gameState.l3Words[i]];
+            }
+
+            document.getElementById('l3-hint').innerText = '';
+            switchScreen('screen-level3');
+            renderLevel3();
+        }
+
+        function renderLevel3() {
+            const poolContainer = document.getElementById('l3-words-pool');
+            poolContainer.innerHTML = '';
+
+            const assignedCount = Object.keys(gameState.l3Assignments).length;
+            document.getElementById('l3-score-tracker').innerText = `已歸類：${assignedCount} / ${gameState.l3Words.length}`;
+
+            document.querySelectorAll('.l3-category-box').forEach(box => {
+                const cat = box.getAttribute('data-category');
+                const droppedContainer = box.querySelector('.l3-dropped-items');
+                droppedContainer.innerHTML = '';
+
+                Object.entries(gameState.l3Assignments).forEach(([wordId, assignedCat]) => {
+                    if (assignedCat === cat) {
+                        const wordObj = gameState.l3Words.find(w => w.id === parseInt(wordId));
+                        if (wordObj) {
+                            const badge = document.createElement('span');
+                            badge.className = "px-2 py-1 bg-slate-800 text-white font-bold rounded text-xs border border-slate-600 cursor-pointer hover:bg-rose-900/60 transition";
+                            badge.innerText = wordObj.text;
+                            badge.title = "點擊移除歸類";
+                            badge.onclick = (e) => {
+                                e.stopPropagation();
+                                delete gameState.l3Assignments[wordObj.id];
+                                sfx.playBeep(280, 'sine', 0.05);
+                                renderLevel3();
+                            };
+                            droppedContainer.appendChild(badge);
+                        }
+                    }
+                });
+
+                box.onclick = () => {
+                    if (gameState.l3SelectedWordId !== null) {
+                        gameState.l3Assignments[gameState.l3SelectedWordId] = cat;
+                        gameState.l3SelectedWordId = null;
+                        document.getElementById('l3-hint').innerText = '';
+                        sfx.playBeep(500, 'sine', 0.08);
+                        renderLevel3();
+                    }
+                };
+            });
+
+            gameState.l3Words.forEach(w => {
+                const isAssigned = gameState.l3Assignments.hasOwnProperty(w.id);
+                if (!isAssigned) {
+                    const btn = document.createElement('button');
+                    const isSelected = gameState.l3SelectedWordId === w.id;
+                    btn.className = `px-3.5 py-2 rounded-xl font-bold text-sm transition flex flex-col items-center ${
+                        isSelected 
+                            ? 'bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/50 scale-105 border-2 border-white' 
+                            : 'bg-slate-900 text-white border border-amber-500/30 hover:border-amber-400 pulse-btn'
+                    }`;
+                    btn.innerHTML = `<span class="text-base">${w.text}</span><span class="text-[9px] font-normal opacity-80">${w.desc}</span>`;
+                    btn.onclick = () => {
+                        gameState.l3SelectedWordId = w.id;
+                        document.getElementById('l3-hint').innerText = `已選擇「${w.text}」，請點選上方四大矩陣之一填入！`;
+                        sfx.playBeep(400, 'sine', 0.08);
+                        renderLevel3();
+                    };
+                    poolContainer.appendChild(btn);
+                }
+            });
+        }
+
+        document.getElementById('l3-btn-reset').onclick = () => {
+            gameState.l3Assignments = {};
+            gameState.l3SelectedWordId = null;
+            document.getElementById('l3-hint').innerText = '';
+            sfx.playBeep(250, 'sine', 0.08);
+            renderLevel3();
+        };
+
+        document.getElementById('l3-btn-submit').onclick = () => {
+            const hintEl = document.getElementById('l3-hint');
+            const keys = Object.keys(gameState.l3Assignments);
+
+            if (keys.length < gameState.l3Words.length) {
+                hintEl.innerText = `⚠️ 請將所有 ${gameState.l3Words.length} 個漢字能量石皆歸類完畢再啟動！`;
+                sfx.playWrong();
+                return;
+            }
+
+            let correctCount = 0;
+            gameState.l3Words.forEach(w => {
+                if (gameState.l3Assignments[w.id] === w.cat) {
+                    correctCount++;
+                }
+            });
+
+            if (correctCount === gameState.l3Words.length) {
+                sfx.playCorrect();
+                addScore(300);
+                hintEl.className = "text-xs font-bold text-emerald-400";
+                hintEl.innerText = "✨ 六書造字能量矩陣完美啟動！即將進入最終飛船戰！";
+                setTimeout(() => {
+                    initLevel4();
+                }, 1000);
+            } else {
+                sfx.playWrong();
+                triggerWrongFlash();
+                hintEl.className = "text-xs font-bold text-rose-400";
+                hintEl.innerText = `❌ 歸類有誤 (答對 ${correctCount}/${gameState.l3Words.length})！提示：象形描形、指事標意、會意組合、形聲形+聲`;
+            }
+        };
+
+        let shooterAnimationId = null;
+        let shooterCanvas, shooterCtx;
+        
+        const shooterState = {
+            player: { x: 0, y: 0, size: 26, speed: 6 },
+            lasers: [],
+            enemies: [], // Glyph Asteroids
+            aliens: [],  // Alien Enemy Ships
+            alienBullets: [], // Alien Bullets
+            powerups: [], // 15秒道具亂流道具
+            particles: [],
+            hp: 100,
+            targetsHit: 0,
+            lastSpawn: 0,
+            lastLaser: 0,
+            lastAlienSpawn: 0,
+            isPowerupMode: false,
+            powerupEndTime: 0,
+            lastPowerupSpawn: 0
+        };
+
+        function initLevel4() {
+            gameState.level = 4;
+            switchScreen('screen-level4');
+            document.getElementById('l4-retry-modal').classList.add('hidden');
+            
+            shooterCanvas = document.getElementById('shooter-canvas');
+            shooterCtx = shooterCanvas.getContext('2d');
+            
+            const container = document.getElementById('shooter-container');
+            shooterCanvas.width = container.clientWidth;
+            shooterCanvas.height = container.clientHeight;
+
+            shooterState.player.x = shooterCanvas.width / 2;
+            shooterState.player.y = shooterCanvas.height - 70;
+            shooterState.hp = 100;
+            shooterState.targetsHit = 0;
+            shooterState.lasers = [];
+            shooterState.enemies = [];
+            shooterState.aliens = [];
+            shooterState.alienBullets = [];
+            shooterState.powerups = [];
+            shooterState.particles = [];
+            shooterState.lastSpawn = 0;
+            shooterState.lastLaser = 0;
+            shooterState.lastAlienSpawn = 0;
+            shooterState.isPowerupMode = false;
+            
+            gameState.l4CurrentMissionIdx = 0;
+            updateShooterMission();
+
+            const handleMove = (e) => {
+                const rect = shooterCanvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                shooterState.player.x = Math.max(25, Math.min(shooterCanvas.width - 25, clientX - rect.left));
+                shooterState.player.y = Math.max(30, Math.min(shooterCanvas.height - 30, clientY - rect.top));
+            };
+
+            shooterCanvas.onmousemove = handleMove;
+            shooterCanvas.ontouchstart = (e) => { e.preventDefault(); handleMove(e); };
+            shooterCanvas.ontouchmove = (e) => { e.preventDefault(); handleMove(e); };
+
+            if (shooterAnimationId) cancelAnimationFrame(shooterAnimationId);
+            requestAnimationFrame((t) => shooterLoop(t));
+        }
+
+        function updateShooterMission() {
+            const mission = gameState.l4Missions[gameState.l4CurrentMissionIdx];
+            document.getElementById('l4-mission-text').innerText = mission.prompt;
+            document.getElementById('l4-targets').innerText = `${shooterState.targetsHit} / ${gameState.l4TargetGoal}`;
+            document.getElementById('l4-hp').innerText = `${shooterState.hp}%`;
+        }
+
+        function triggerPowerupPhase() {
+            shooterState.isPowerupMode = true;
+            shooterState.powerupEndTime = performance.now() + 15000; // 15 秒
+            shooterState.enemies = []; // 清空隕石
+            shooterState.aliens = [];  // 清空外星人
+        }
+
+        function spawnEnemy() {
+            if (shooterState.isPowerupMode) return;
+            const mission = gameState.l4Missions[gameState.l4CurrentMissionIdx];
+            const isTarget = Math.random() < 0.65;
+            
+            let text = "";
+            let isCorrect = false;
+
+            if (isTarget) {
+                text = mission.validWords[Math.floor(Math.random() * mission.validWords.length)];
+                isCorrect = true;
+            } else {
+                text = mission.wrongWords[Math.floor(Math.random() * mission.wrongWords.length)];
+                isCorrect = false;
+            }
+
+            shooterState.enemies.push({
+                x: Math.random() * (shooterCanvas.width - 70) + 35,
+                y: -35,
+                speed: Math.random() * 1.6 + 1.2,
+                text: text,
+                isCorrect: isCorrect,
+                radius: 22,
+                rotation: Math.random() * Math.PI * 2,
+                rotSpeed: (Math.random() - 0.5) * 0.05,
+                dead: false
+            });
+        }
+
+        function spawnAlien() {
+            if (shooterState.isPowerupMode || shooterState.aliens.length >= 2) return;
+            shooterState.aliens.push({
+                x: Math.random() * (shooterCanvas.width - 80) + 40,
+                y: -30,
+                vx: 0,
+                vy: Math.random() * 0.8 + 1.5,
+                hp: 3,
+                radius: 20,
+                lastShoot: 0,
+                dead: false
+            });
+        }
+
+        function spawnPowerupItem() {
+            shooterState.powerups.push({
+                x: Math.random() * (shooterCanvas.width - 60) + 30,
+                y: -30,
+                vy: 2,
+                radius: 16,
+                dead: false
+            });
+        }
+
+        function createExplosion(x, y, color) {
+            sfx.playExplosion();
+            for (let i = 0; i < 18; i++) {
+                shooterState.particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 7,
+                    life: 20 + Math.random() * 12,
+                    color: color
+                });
+            }
+        }
+
+        function drawCoolSpaceship(ctx, px, py) {
+            ctx.save();
+
+            // Dynamic Thruster Plasma Flame
+            ctx.fillStyle = '#f59e0b';
+            ctx.shadowColor = '#f97316';
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.moveTo(px - 7, py + 18);
+            ctx.lineTo(px, py + 32 + Math.random() * 10);
+            ctx.lineTo(px + 7, py + 18);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wingtip Laser Cannons Flame / Glow
+            ctx.fillStyle = '#06b6d4';
+            ctx.fillRect(px - 25, py + 2, 3, 10);
+            ctx.fillRect(px + 22, py + 2, 3, 10);
+
+            // Main Cyber Wings
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#06b6d4';
+            ctx.shadowBlur = 12;
+
+            ctx.beginPath();
+            ctx.moveTo(px, py - 28); // Nose tip
+            ctx.lineTo(px - 14, py - 6);
+            ctx.lineTo(px - 28, py + 12); // Left wingtip
+            ctx.lineTo(px - 18, py + 18);
+            ctx.lineTo(px - 8, py + 12);
+            ctx.lineTo(px, py + 16); // Rear core
+            ctx.lineTo(px + 8, py + 12);
+            ctx.lineTo(px + 18, py + 18);
+            ctx.lineTo(px + 28, py + 12); // Right wingtip
+            ctx.lineTo(px + 14, py - 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Cyber Neon Accents / Energy Lines
+            ctx.strokeStyle = '#a855f7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(px - 14, py + 2);
+            ctx.lineTo(px, py - 18);
+            ctx.lineTo(px + 14, py + 2);
+            ctx.stroke();
+
+            // Glowing Crystal Cockpit
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.ellipse(px, py - 6, 5, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawAlienShip(ctx, ax, ay) {
+            ctx.save();
+            ctx.shadowColor = '#a855f7';
+            ctx.shadowBlur = 12;
+
+            ctx.fillStyle = '#581c87';
+            ctx.strokeStyle = '#d8b4fe';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(ax, ay, 24, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(ax, ay - 4, 10, Math.PI, 0);
+            ctx.fill();
+
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath();
+            ctx.arc(ax, ay + 2, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function shooterLoop(timestamp = 0) {
+            // Dual Laser Fire
+            if (timestamp - shooterState.lastLaser > 160) {
+                shooterState.lasers.push({ x: shooterState.player.x - 18, y: shooterState.player.y, speed: 10, dead: false });
+                shooterState.lasers.push({ x: shooterState.player.x + 18, y: shooterState.player.y, speed: 10, dead: false });
+                sfx.playLaser();
+                shooterState.lastLaser = timestamp;
+            }
+
+            if (shooterState.isPowerupMode) {
+                // 15秒道具亂流模式
+                const timeLeft = Math.max(0, Math.ceil((shooterState.powerupEndTime - timestamp) / 1000));
+                document.getElementById('l4-mission-text').innerText = `✨ 【道具能量亂流】進行中！擊中綠色結晶補血！(剩餘 ${timeLeft} 秒)`;
+                
+                if (timestamp - shooterState.lastPowerupSpawn > 800) {
+                    spawnPowerupItem();
+                    shooterState.lastPowerupSpawn = timestamp;
+                }
+
+                if (timestamp > shooterState.powerupEndTime) {
+                    shooterState.isPowerupMode = false;
+                    gameState.l4CurrentMissionIdx++;
+                    shooterState.targetsHit = 0;
+                    if (gameState.l4CurrentMissionIdx >= gameState.l4Missions.length) {
+                        cancelAnimationFrame(shooterAnimationId);
+                        triggerVictory();
+                        return;
+                    }
+                    updateShooterMission();
+                }
+            } else {
+                // Spawn Chinese Glyph Asteroid
+                if (timestamp - shooterState.lastSpawn > 1100) {
+                    spawnEnemy();
+                    shooterState.lastSpawn = timestamp;
+                }
+
+                // Spawn Alien Attack Ship
+                if (timestamp - shooterState.lastAlienSpawn > 4500) {
+                    spawnAlien();
+                    shooterState.lastAlienSpawn = timestamp;
+                }
+            }
+
+            shooterCtx.fillStyle = 'rgba(3, 7, 18, 0.4)';
+            shooterCtx.fillRect(0, 0, shooterCanvas.width, shooterCanvas.height);
+
+            // Render Cool Player Ship
+            drawCoolSpaceship(shooterCtx, shooterState.player.x, shooterState.player.y);
+
+            // Update Player Lasers
+            shooterState.lasers.forEach(laser => {
+                laser.y -= laser.speed;
+                if (laser.y < -10) laser.dead = true;
+                shooterCtx.fillStyle = '#38bdf8';
+                shooterCtx.shadowBlur = 8;
+                shooterCtx.shadowColor = '#38bdf8';
+                shooterCtx.fillRect(laser.x - 1.5, laser.y, 3, 14);
+                shooterCtx.shadowBlur = 0;
+            });
+
+            // Update & Draw Powerups
+            shooterState.powerups.forEach(p => {
+                if (p.dead) return;
+                p.y += p.vy;
+
+                shooterCtx.save();
+                shooterCtx.shadowBlur = 15;
+                shooterCtx.shadowColor = '#10b981';
+                shooterCtx.fillStyle = '#10b981';
+                shooterCtx.beginPath();
+                shooterCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                shooterCtx.fill();
+
+                shooterCtx.fillStyle = '#ffffff';
+                shooterCtx.font = 'bold 12px "Orbitron"';
+                shooterCtx.textAlign = 'center';
+                shooterCtx.textBaseline = 'middle';
+                shooterCtx.fillText("+10%", p.x, p.y);
+                shooterCtx.restore();
+
+                // Check collision with player ship
+                if (Math.hypot(shooterState.player.x - p.x, shooterState.player.y - p.y) < shooterState.player.size + p.radius) {
+                    p.dead = true;
+                    sfx.playPowerup();
+                    shooterState.hp = Math.min(100, shooterState.hp + 10);
+                    updateShooterMission();
+                    createExplosion(p.x, p.y, '#10b981');
+                }
+
+                // Check collision with player lasers (也可以用雷射射擊道具)
+                shooterState.lasers.forEach(laser => {
+                    if (laser.dead || p.dead) return;
+                    if (Math.hypot(laser.x - p.x, laser.y - p.y) < p.radius + 4) {
+                        p.dead = true;
+                        laser.dead = true;
+                        sfx.playPowerup();
+                        shooterState.hp = Math.min(100, shooterState.hp + 10);
+                        updateShooterMission();
+                        createExplosion(p.x, p.y, '#10b981');
+                    }
+                });
+
+                if (p.y > shooterCanvas.height + 40) p.dead = true;
+            });
+
+            // Update & Draw Aliens
+            shooterState.aliens.forEach(alien => {
+                if (alien.dead) return;
+                alien.x += alien.vx;
+                alien.y += alien.vy;
+
+                if (alien.y > shooterCanvas.height + 40) {
+                    alien.dead = true;
+                    return;
+                }
+
+                drawAlienShip(shooterCtx, alien.x, alien.y);
+
+                if (timestamp - alien.lastShoot > 1500) {
+                    let angle = Math.atan2(shooterState.player.y - alien.y, shooterState.player.x - alien.x);
+                    if (angle < 0.25) angle = 0.25;
+                    if (angle > Math.PI - 0.25) angle = Math.PI - 0.25;
+
+                    shooterState.alienBullets.push({
+                        x: alien.x,
+                        y: alien.y + 10,
+                        vx: Math.cos(angle) * 3.8,
+                        vy: Math.sin(angle) * 3.8,
+                        dead: false
+                    });
+                    sfx.playAlienShoot();
+                    alien.lastShoot = timestamp;
+                }
+
+                shooterState.lasers.forEach(laser => {
+                    if (laser.dead || alien.dead) return;
+                    if (Math.hypot(laser.x - alien.x, laser.y - alien.y) < alien.radius + 6) {
+                        laser.dead = true;
+                        alien.hp--;
+                        createExplosion(alien.x, alien.y, '#c084fc');
+                        if (alien.hp <= 0) {
+                            alien.dead = true;
+                            createExplosion(alien.x, alien.y, '#f43f5e');
+                            addScore(150);
+                        }
+                    }
+                });
+
+                if (Math.hypot(shooterState.player.x - alien.x, shooterState.player.y - alien.y) < alien.radius + shooterState.player.size) {
+                    alien.dead = true;
+                    triggerShipExplosion(false);
+                }
+            });
+
+            // Update Alien Bullets
+            shooterState.alienBullets.forEach(b => {
+                if (b.dead) return;
+                b.x += b.vx;
+                b.y += b.vy;
+
+                shooterCtx.fillStyle = '#a855f7';
+                shooterCtx.shadowBlur = 10;
+                shooterCtx.shadowColor = '#f43f5e';
+                shooterCtx.beginPath();
+                shooterCtx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+                shooterCtx.fill();
+                shooterCtx.shadowBlur = 0;
+
+                if (b.y > shooterCanvas.height + 10 || b.x < 0 || b.x > shooterCanvas.width) b.dead = true;
+
+                if (Math.hypot(shooterState.player.x - b.x, shooterState.player.y - b.y) < shooterState.player.size) {
+                    b.dead = true;
+                    triggerShipExplosion(false);
+                }
+            });
+
+            // Update & Check Chinese Glyph Asteroids
+            shooterState.enemies.forEach(enemy => {
+                if (enemy.dead) return;
+                enemy.y += enemy.speed;
+                enemy.rotation += enemy.rotSpeed;
+
+                shooterCtx.save();
+                shooterCtx.translate(enemy.x, enemy.y);
+                shooterCtx.rotate(enemy.rotation);
+
+                shooterCtx.fillStyle = enemy.isCorrect ? 'rgba(225, 29, 72, 0.85)' : 'rgba(30, 41, 59, 0.85)';
+                shooterCtx.strokeStyle = enemy.isCorrect ? '#f43f5e' : '#64748b';
+                shooterCtx.lineWidth = 2;
+
+                shooterCtx.beginPath();
+                const sides = 6;
+                for (let i = 0; i < sides; i++) {
+                    const angle = (i * Math.PI * 2) / sides;
+                    const r = enemy.radius + (i % 2 === 0 ? 3 : -2);
+                    const bx = Math.cos(angle) * r;
+                    const by = Math.sin(angle) * r;
+                    if (i === 0) shooterCtx.moveTo(bx, by);
+                    else shooterCtx.lineTo(bx, by);
+                }
+                shooterCtx.closePath();
+                shooterCtx.fill();
+                shooterCtx.stroke();
+
+                shooterCtx.rotate(-enemy.rotation);
+                shooterCtx.fillStyle = '#ffffff';
+                shooterCtx.font = 'bold 17px "Noto Sans TC"';
+                shooterCtx.textAlign = 'center';
+                shooterCtx.textBaseline = 'middle';
+                shooterCtx.fillText(enemy.text, 0, 0);
+                shooterCtx.restore();
+
+                const shipDist = Math.hypot(shooterState.player.x - enemy.x, shooterState.player.y - enemy.y);
+                if (shipDist < enemy.radius + shooterState.player.size) {
+                    enemy.dead = true;
+                    triggerShipExplosion(!enemy.isCorrect);
+                    return;
+                }
+
+                shooterState.lasers.forEach(laser => {
+                    if (laser.dead || enemy.dead) return;
+                    const dist = Math.hypot(laser.x - enemy.x, laser.y - enemy.y);
+                    if (dist < enemy.radius + 4) {
+                        enemy.dead = true;
+                        laser.dead = true;
+                        createExplosion(enemy.x, enemy.y, enemy.isCorrect ? '#f43f5e' : '#94a3b8');
+                        
+                        if (enemy.isCorrect) {
+                            sfx.playCorrect();
+                            addScore(100);
+                            shooterState.targetsHit++;
+                            if (shooterState.targetsHit >= gameState.l4TargetGoal) {
+                                // 觸發 15 秒道具亂流模式
+                                triggerPowerupPhase();
+                            }
+                        } else {
+                            triggerShipExplosion(true);
+                        }
+                        updateShooterMission();
+                    }
+                });
+
+                if (enemy.y > shooterCanvas.height + 40) {
+                    enemy.dead = true;
+                }
+            });
+
+            // Clean up dead entities
+            shooterState.enemies = shooterState.enemies.filter(e => !e.dead);
+            shooterState.aliens = shooterState.aliens.filter(a => !a.dead);
+            shooterState.alienBullets = shooterState.alienBullets.filter(b => !b.dead);
+            shooterState.powerups = shooterState.powerups.filter(p => !p.dead);
+            shooterState.lasers = shooterState.lasers.filter(l => !l.dead);
+
+            // Update Particles
+            shooterState.particles.forEach((p, pIdx) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                shooterCtx.fillStyle = p.color;
+                shooterCtx.beginPath();
+                shooterCtx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                shooterCtx.fill();
+
+                if (p.life <= 0) shooterState.particles.splice(pIdx, 1);
+            });
+
+            if (shooterState.hp > 0) {
+                shooterAnimationId = requestAnimationFrame(shooterLoop);
+            }
+        }
+
+        function triggerShipExplosion(isWrongAnswer = true) {
+            sfx.playWrong();
+            createExplosion(shooterState.player.x, shooterState.player.y, '#f97316');
+            createExplosion(shooterState.player.x, shooterState.player.y, '#ef4444');
+
+            const flashEl = document.getElementById('damage-flash');
+            if (flashEl) {
+                flashEl.style.opacity = '1';
+                setTimeout(() => flashEl.style.opacity = '0', 200);
+            }
+
+            if (isWrongAnswer) {
+                gameState.score = Math.max(0, gameState.score - 80);
+                shooterState.hp = Math.max(0, shooterState.hp - 25);
+            } else {
+                shooterState.hp = Math.max(0, shooterState.hp - 15);
+            }
+
+            updateHUD();
+            updateShooterMission();
+
+            if (shooterState.hp <= 0) {
+                cancelAnimationFrame(shooterAnimationId);
+                sfx.playExplosion();
+                document.getElementById('l4-retry-modal').classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('l4-btn-restart').onclick = () => {
+            initLevel4();
+        };
+
+        function triggerVictory() {
+            document.getElementById('end-score').innerText = gameState.score;
+            document.getElementById('modal-victory').classList.remove('hidden');
+            sfx.playCorrect();
+        }
+
+        document.getElementById('btn-start').onclick = () => {
+            sfx.init();
+            initLevel1();
+            switchScreen('screen-level1');
+        };
+
+        document.getElementById('btn-sound').onclick = () => {
+            sfx.init();
+            sfx.muted = !sfx.muted;
+            document.getElementById('sound-icon').className = sfx.muted 
+                ? "fa-solid fa-volume-xmark text-lg text-rose-400" 
+                : "fa-solid fa-volume-high text-lg text-cyan-400";
+        };
+
+        document.getElementById('btn-restart').onclick = () => {
+            document.getElementById('modal-victory').classList.add('hidden');
+            gameState.score = 0;
+            initLevel1();
+            switchScreen('screen-level1');
+        };
+
+        window.onresize = () => {
+            if (shooterCanvas && !document.getElementById('screen-level4').classList.contains('hidden')) {
+                const container = document.getElementById('shooter-container');
+                shooterCanvas.width = container.clientWidth;
+                shooterCanvas.height = container.clientHeight;
+            }
+        };
+    </script>
+</body>
+</html>
